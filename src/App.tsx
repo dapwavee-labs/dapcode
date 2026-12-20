@@ -448,9 +448,6 @@ export function App() {
               </a>
 
               <h1 className="hero__title">Source Code Web &amp; Aplikasi Tanpa Ribet</h1>
-              <p className="hero__sub">
-                Coba live demo asli, checkout lewat Lynk.id, dan kelola semua pembelianmu di dashboard customer.
-              </p>
               <div className="hero__actions">
                 <a className="btn" href="#katalog">
                   Lihat Katalog <ArrowUpRight size={15} className="btn__arr" />
@@ -473,8 +470,11 @@ export function App() {
               </div>
 
               <div className="collage__col">
-                <figure className="look look--tall tab-l">
+                <figure className="look look--resto-card">
                   <FullScreenResto />
+                </figure>
+                <figure className="look look--wide">
+                  <FullScreenCode />
                 </figure>
               </div>
 

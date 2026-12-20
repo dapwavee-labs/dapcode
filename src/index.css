@@ -226,25 +226,26 @@ main > * { overflow-x: clip; }
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
+  justify-content: center;
+  gap: clamp(16px, 2.4vw, 28px);
 }
 
 .hero__head {
   position: relative;
   z-index: 2;
   text-align: center;
-  padding-top: clamp(14px, 2vw, 28px);
+  padding-top: 8px;
   flex: none;
 }
 .hero__title {
   max-width: 12em;
   margin-inline: auto;
-  font-size: clamp(36px, 5vw, 70px);
+  font-size: clamp(36px, 5.2vw, 76px);
   line-height: 1.02;
   letter-spacing: -0.042em;
   font-weight: 700;
   color: var(--ink);
-  margin-bottom: clamp(8px, 1.2vw, 14px);
+  margin-bottom: clamp(14px, 1.8vw, 22px);
 }
 .hero__sub {
   font-size: clamp(14px, 1.05vw, 16px);
@@ -324,16 +325,16 @@ main > * { overflow-x: clip; }
   position: relative;
   z-index: 2;
   display: grid;
-  grid-template-columns: 1fr 1.08fr 0.96fr 1.08fr 1fr;
-  gap: clamp(8px, 1vw, 14px);
+  grid-template-columns: 1fr 1.12fr 0.98fr 1.12fr 1fr;
+  gap: clamp(10px, 1.1vw, 16px);
   align-items: end;
-  margin-top: clamp(12px, 1.6vw, 22px);
-  padding-bottom: clamp(10px, 1.4vw, 18px);
+  margin-top: 0;
+  padding-bottom: 0;
 }
 .collage__col {
   display: flex;
   flex-direction: column;
-  gap: clamp(8px, 1vw, 12px);
+  gap: clamp(10px, 1.1vw, 14px);
 }
 @keyframes floaty {
   from { transform: translateY(calc(var(--fa, 4px) * -1)); }
@@ -367,9 +368,41 @@ main > * { overflow-x: clip; }
 }
 html.light .look { box-shadow: 0 12px 28px rgba(0, 0, 0, 0.09); }
 .look:hover { transform: translateY(-4px); }
-.look--tall { aspect-ratio: 3 / 3.8; }
-.look--mid { aspect-ratio: 3 / 3.55; width: 100%; }
-.look--wide { aspect-ratio: 16 / 9.2; }
+.look--tall { aspect-ratio: 3 / 3.55; }
+.look--mid { aspect-ratio: 3 / 3.35; width: 100%; }
+.look--wide { aspect-ratio: 16 / 9; }
+.look--resto-card {
+  aspect-ratio: 16 / 10.2;
+  width: 100%;
+}
+.fui--photo {
+  padding: 0;
+  background: #f7f4ee;
+  display: flex;
+  flex-direction: column;
+}
+.fui--photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+}
+.fui--photo-contain {
+  background: #141416;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+}
+.fui--photo-contain img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  object-position: left top;
+  border-radius: 9px;
+}
 
 /* Clean Folder Tab Cut Corners */
 .tab-l { clip-path: polygon(0 0, 56% 0, 64% 6%, 100% 6%, 100% 100%, 0 100%); }
