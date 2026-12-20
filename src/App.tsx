@@ -5,37 +5,37 @@ import Lenis from 'lenis';
 import {
   ArrowRight,
   ArrowUpRight,
-  Code2,
+  ExternalLink,
+  Layers,
+  LayoutDashboard,
   Menu,
-  MessageCircle,
   Play,
   Plus,
-  Search,
+  ShieldCheck,
   ShoppingBag,
-  Smartphone,
-  SlidersHorizontal,
+  Sparkles,
   X,
 } from 'lucide-react';
 import {
   ECOSYSTEM_PLATES,
   FAQ_ITEMS,
   PRINCIPLES,
-  PROCESS_STEPS,
   PRODUCTS,
-  REPO_URL,
-  TRANSPARENCY_BARS,
+  PURCHASE_STEPS,
+  RESTOFLOW_DEMO_URL,
   type ProductItem,
 } from './data/catalog';
 import {
+  HeroCardAuth,
   HeroCardCenter,
   HeroCardCode,
   HeroCardMetric,
   HeroCardStack,
-  HeroCardWorkflow,
   HeroCardZip,
   ProductMockup,
 } from './components/ProductVisuals';
 import { ProductModal } from './components/ProductModal';
+import { AuthModal, type AuthMode } from './components/AuthModal';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -43,6 +43,7 @@ export function App() {
   const rootRef = useRef<HTMLDivElement>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState<ProductItem | null>(null);
+  const [authMode, setAuthMode] = useState<AuthMode | null>(null);
 
   const folderProducts = PRODUCTS.slice(0, 4);
   const restoflow = PRODUCTS[0];
@@ -52,7 +53,6 @@ export function App() {
     const html = document.documentElement;
     if (!rootEl) return;
 
-    // Header hide/show on scroll
     const hdr = rootEl.querySelector('[data-hdr]') as HTMLElement | null;
     let lastY = window.scrollY;
     let ticking = false;
@@ -71,7 +71,6 @@ export function App() {
     };
     window.addEventListener('scroll', onScrollHdr, { passive: true });
 
-    // Folders CSS vars
     rootEl.querySelectorAll<HTMLElement>('[data-folders]').forEach((box) => {
       const items = [...box.querySelectorAll<HTMLElement>('.folder')];
       const n = items.length;
@@ -81,14 +80,12 @@ export function App() {
       });
     });
 
-    // Collage float timing
     rootEl.querySelectorAll<HTMLElement>('.collage .look').forEach((card, i) => {
       card.style.setProperty('--fd', `${(3.4 + (i % 3) * 0.7).toFixed(1)}s`);
       card.style.setProperty('--fdl', `${(-i * 0.55).toFixed(1)}s`);
       card.style.setProperty('--fa', `${i % 2 ? 4 : -4}px`);
     });
 
-    // Arched plates CSS vars
     rootEl.querySelectorAll<HTMLElement>('[data-plates]').forEach((list) => {
       const items = [...list.children] as HTMLElement[];
       const c = (items.length - 1) / 2;
@@ -97,20 +94,12 @@ export function App() {
       });
     });
 
-    // Bar widths
-    rootEl.querySelectorAll<HTMLElement>('[data-chart] .bar').forEach((bar) => {
-      const v = parseFloat(bar.querySelector('.bar__value')?.textContent || '0');
-      const fill = bar.querySelector<HTMLElement>('.bar__fill');
-      if (fill && !Number.isNaN(v)) fill.style.width = `${Math.max(0, Math.min(100, v))}%`;
-    });
-
     if (!html.classList.contains('motion')) {
       return () => {
         window.removeEventListener('scroll', onScrollHdr);
       };
     }
 
-    // Lenis smooth scroll
     const lenis = new Lenis({ lerp: 0.1 });
     lenis.on('scroll', ScrollTrigger.update);
     const tickerFn = (t: number) => lenis.raf(t * 1000);
@@ -126,12 +115,11 @@ export function App() {
       if (target === null) return;
       e.preventDefault();
       setMenuOpen(false);
-      lenis.scrollTo(target, { offset: 0, duration: 1.15 });
+      lenis.scrollTo(target, { offset: 0, duration: 1.1 });
     };
     document.addEventListener('click', onAnchorClick);
 
     const ctx = gsap.context(() => {
-      // Reveal observer
       const reveals = [...rootEl.querySelectorAll<HTMLElement>('[data-reveal]')];
       reveals.forEach((el) => {
         if (el.dataset.reveal === 'stagger') {
@@ -147,11 +135,10 @@ export function App() {
             en.target.classList.add('is-in');
           });
         },
-        { rootMargin: '0px 0px -8% 0px' },
+        { rootMargin: '0px 0px -4% 0px' },
       );
       reveals.forEach((el) => io.observe(el));
 
-      // Desktop Hero flood reveal
       const mm = gsap.matchMedia();
       mm.add('(min-width: 781px)', () => {
         const hero = rootEl.querySelector<HTMLElement>('.hero');
@@ -219,7 +206,6 @@ export function App() {
         }
         tl.to({}, { duration: 0.18 });
 
-        // Stacked folders scale & dim
         rootEl.querySelectorAll<HTMLElement>('[data-folders]').forEach((box) => {
           const items = [...box.querySelectorAll<HTMLElement>('.folder')];
           items.forEach((f, i) => {
@@ -242,7 +228,6 @@ export function App() {
           });
         });
 
-        // Gallery parallax drift
         rootEl.querySelectorAll<HTMLElement>('[data-drift]').forEach((el) => {
           const k = parseFloat(el.dataset.drift || '0.12');
           gsap.fromTo(
@@ -259,7 +244,6 @@ export function App() {
         return () => heroObs.disconnect();
       });
 
-      // Timeline steps progress
       rootEl.querySelectorAll<HTMLElement>('[data-steps]').forEach((list) => {
         const steps = [...list.querySelectorAll<HTMLElement>('.step')];
         let marks: number[] = [];
@@ -293,19 +277,6 @@ export function App() {
         });
       });
 
-      // Chart bar fill reveal
-      rootEl.querySelectorAll<HTMLElement>('[data-chart]').forEach((chart) => {
-        const fills = chart.querySelectorAll<HTMLElement>('.bar__fill');
-        gsap.set(fills, { scaleX: 0 });
-        ScrollTrigger.create({
-          trigger: chart,
-          start: 'top 82%',
-          once: true,
-          onEnter: () => gsap.to(fills, { scaleX: 1, duration: 1.25, ease: 'power3.inOut', stagger: 0.1 }),
-        });
-      });
-
-      // Marquee loop
       rootEl.querySelectorAll<HTMLElement>('[data-marquee]').forEach((row) => {
         const track = row.firstElementChild as HTMLElement | null;
         if (!track || !track.children.length) return;
@@ -330,7 +301,6 @@ export function App() {
         });
       });
 
-      // FAQ animated rules
       rootEl.querySelectorAll<HTMLElement>('[data-rules]').forEach((list) => {
         const rows = list.querySelectorAll<HTMLElement>('.qa');
         gsap.fromTo(
@@ -345,7 +315,6 @@ export function App() {
         );
       });
 
-      // Wordmark rise in footer
       const mark = rootEl.querySelector<HTMLElement>('[data-wordmark]');
       if (mark) {
         gsap.fromTo(
@@ -376,36 +345,51 @@ export function App() {
       <header className="hdr" data-hdr>
         <div className="wrap hdr__in">
           <a className="logo" href="#top">
-            DapCode <span>× DapWave</span>
+            DapCode
           </a>
           <nav className={`nav ${menuOpen ? 'is-open' : ''}`} id="site-nav" aria-label="Navigasi utama">
             <a className="link" href="#top" onClick={() => setMenuOpen(false)}>Beranda</a>
             <a className="link" href="#katalog" onClick={() => setMenuOpen(false)}>Katalog</a>
             <a className="link" href="#ekosistem" onClick={() => setMenuOpen(false)}>Roadmap</a>
-            <a className="link" href="#proses" onClick={() => setMenuOpen(false)}>Proses</a>
-            <a className="link" href="#tentang" onClick={() => setMenuOpen(false)}>DapWave</a>
+            <a className="link" href="#pembelian" onClick={() => setMenuOpen(false)}>Cara Beli</a>
             <a className="link" href="#faq" onClick={() => setMenuOpen(false)}>FAQ</a>
-            <button
-              type="button"
-              className="btn btn--sm nav__extra"
-              onClick={() => {
-                setMenuOpen(false);
-                setSelectedProduct(restoflow);
-              }}
-            >
-              Detail RestoFlow <ArrowUpRight size={14} className="btn__arr" />
-            </button>
+            <div className="nav__auth-row">
+              <button
+                type="button"
+                className="btn btn--line btn--sm nav__extra"
+                onClick={() => {
+                  setMenuOpen(false);
+                  setAuthMode('login');
+                }}
+              >
+                Masuk
+              </button>
+              <button
+                type="button"
+                className="btn btn--sm nav__extra"
+                onClick={() => {
+                  setMenuOpen(false);
+                  setAuthMode('signup');
+                }}
+              >
+                Daftar <ArrowUpRight size={14} className="btn__arr" />
+              </button>
+            </div>
           </nav>
           <div className="hdr__tools">
-            <a className="ibtn ibtn--bare hdr__search" href="#katalog" aria-label="Lihat katalog source code">
-              <Search size={18} />
-            </a>
             <button
               type="button"
-              className="btn btn--sm"
-              onClick={() => setSelectedProduct(restoflow)}
+              className="btn btn--line btn--sm hdr__auth-btn"
+              onClick={() => setAuthMode('login')}
             >
-              Lihat RestoFlow <ArrowUpRight size={14} className="btn__arr" />
+              Masuk
+            </button>
+            <button
+              type="button"
+              className="btn btn--sm hdr__auth-btn"
+              onClick={() => setAuthMode('signup')}
+            >
+              Daftar <ArrowUpRight size={14} className="btn__arr" />
             </button>
             <button
               className="ibtn menu-btn"
@@ -426,25 +410,25 @@ export function App() {
         <section id="hero" className="hero">
           <div className="hero__stage">
             <div className="wrap hero__head">
-              <a className="ring" href="#katalog" aria-label="Lihat RestoFlow yang sudah dirilis">
+              <a className="ring" href={RESTOFLOW_DEMO_URL} target="_blank" rel="noreferrer" aria-label="Buka live demo RestoFlow">
                 <svg className="ring__svg" viewBox="0 0 100 100">
                   <path id="ring-path" d="M11 50a39 39 0 1 1 78 0a39 39 0 1 1-78 0" fill="none" />
                   <text>
                     <textPath href="#ring-path" textLength="242" lengthAdjust="spacingAndGlyphs">
-                      RestoFlow dirilis · AI-Built ·
+                      New Release · RestoFlow ·
                     </textPath>
                   </text>
                 </svg>
                 <Play size={18} className="ring__play" fill="currentColor" />
               </a>
 
-              <p className="hero__kicker">Source Code Marketplace · Built by DapWave</p>
+              <p className="hero__kicker">Digital Source Code Marketplace</p>
               <h1 className="hero__title">GOOD CODE. BETTER PROJECTS.</h1>
 
-              <a className="crew" href="#tentang">
+              <button type="button" className="crew" onClick={() => setAuthMode('signup')}>
                 <span className="crew__dot" />
-                <span>DapWave Studio</span>
-              </a>
+                <span>Daftar Akun</span>
+              </button>
             </div>
 
             <div className="wrap collage">
@@ -479,7 +463,7 @@ export function App() {
               </div>
               <div className="collage__col col-d">
                 <figure className="look look--xxl">
-                  <HeroCardWorkflow />
+                  <HeroCardAuth />
                 </figure>
               </div>
               <div className="collage__col col-e">
@@ -487,7 +471,7 @@ export function App() {
                   <HeroCardZip />
                 </figure>
                 <figure className="look look--sm">
-                  <HeroCardMetric num="05" label="Roadmap produk" dark />
+                  <HeroCardMetric num="05" label="Segera hadir" dark />
                 </figure>
               </div>
             </div>
@@ -496,16 +480,16 @@ export function App() {
               <div className="flood__grid-bg" aria-hidden="true" />
               <div className="flood__watermark" aria-hidden="true">DAPCODE</div>
               <div className="wrap flood__text">
-                <h2 className="flood__title">Bukan sekadar template. Fondasi untuk proyek nyata.</h2>
+                <h2 className="flood__title">Source code siap kustomisasi untuk proyek nyata.</h2>
                 <div>
                   <p className="flood__lead">
-                    Source code website dan aplikasi yang dibangun melalui AI-driven workflow oleh DapWave,
-                    diperiksa manusia, dan didistribusikan melalui DapCode tanpa langganan bulanan.
+                    Jelajahi katalog, coba live demo asli, checkout via Lynk.id, dan kelola semua
+                    produk yang sudah kamu beli dari Dashboard Customer.
                   </p>
                   <div className="flood__meta">
-                    <span>Built with AI</span>
-                    <span>Directed by Humans</span>
                     <span>Not SaaS</span>
+                    <span>Lynk.id Verified</span>
+                    <span>Customer Dashboard</span>
                   </div>
                 </div>
               </div>
@@ -513,32 +497,38 @@ export function App() {
           </div>
         </section>
 
-        {/* Intro Brand Statement */}
+        {/* Intro Statement */}
         <section id="intro" className="intro">
           <div className="wrap intro__in">
             <figure className="voice" data-reveal>
-              <p className="voice__mark">BRAND STATEMENT</p>
+              <p className="voice__mark">DAPCODE</p>
               <blockquote className="voice__text">
                 <p>
-                  We turn ideas into functional digital products through AI-driven development, and bring them
-                  to developers and businesses through DapCode.
+                  Source code website dan aplikasi yang modern, fungsional, dan mudah dikustomisasi
+                  — dari developer untuk developer, freelancer, agency, dan kebutuhan bisnis.
                 </p>
               </blockquote>
               <figcaption className="voice__who">
-                <span className="sign">DapWave × DapCode</span>
+                <span className="sign">Good Code. Better Projects.</span>
               </figcaption>
             </figure>
 
-            <button type="button" className="feature" data-reveal onClick={() => setSelectedProduct(restoflow)} style={{ textAlign: 'left' }}>
+            <button
+              type="button"
+              className="feature"
+              data-reveal
+              onClick={() => setSelectedProduct(restoflow)}
+              style={{ textAlign: 'left' }}
+            >
               <span className="feature__row">
                 <span className="feature__num">01</span>
-                <span className="feature__label">Produk pertama yang dirilis</span>
+                <span className="feature__label">Rilis perdana · Live demo aktif</span>
                 <span className="ibtn ibtn--bare">
                   <ArrowRight size={18} />
                 </span>
               </span>
               <span className="feature__title">
-                RestoFlow — Website Restoran Digital &amp; WhatsApp Ordering
+                RestoFlow — Sore &amp; Saji (Menu Digital &amp; WhatsApp Ordering)
               </span>
             </button>
           </div>
@@ -547,13 +537,13 @@ export function App() {
         {/* Sticky Stacked Folder Catalog */}
         <section id="katalog" className="coll">
           <div className="wrap sec-head">
-            <h2 className="h2">Katalog source code untuk kebutuhan industri nyata</h2>
+            <h2 className="h2">Katalog produk untuk berbagai industri</h2>
             <div className="sec-head__side" data-reveal>
               <p className="lead">
-                Untuk tahap awal, hanya <strong>RestoFlow</strong> yang telah dirilis. Produk lainnya masih berada
-                pada tahap perencanaan dan akan memiliki identitas visual serta arsitektur berbeda.
+                <strong>RestoFlow</strong> menjadi rilis pertama kami dengan live demo asli. Produk
+                berikutnya disiapkan bertahap dengan desain dan kebutuhan teknis berbeda.
               </p>
-              <a className="link" href="#ekosistem">Lihat seluruh roadmap produk</a>
+              <a className="link" href="#ekosistem">Lihat semua lini produk</a>
             </div>
           </div>
 
@@ -571,8 +561,7 @@ export function App() {
                         <p className="folder__lead">{product.tagline}</p>
                         <div className="folder__tags">
                           <span>{product.statusLabel}</span>
-                          <span>{product.aiClassification}</span>
-                          {product.stack.slice(0, 3).map((s) => (
+                          {product.stack.slice(0, 4).map((s) => (
                             <span key={s}>{s}</span>
                           ))}
                         </div>
@@ -591,6 +580,16 @@ export function App() {
                         >
                           Detail {product.name} <ArrowUpRight size={15} className="btn__arr" />
                         </button>
+                        {product.demoUrl && (
+                          <a
+                            className={`btn btn--line ${product.tone === 'tone-1' || product.tone === 'tone-4' ? 'btn--line-inv' : ''}`}
+                            href={product.demoUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                          >
+                            Live Demo <ExternalLink size={14} />
+                          </a>
+                        )}
                       </div>
                     </div>
 
@@ -607,13 +606,13 @@ export function App() {
         {/* 5-Column Arched Ecosystem Plates */}
         <section id="ekosistem" className="range">
           <div className="wrap sec-head">
-            <h2 className="h2">Enam lini produk. Satu ekosistem bertahap.</h2>
+            <h2 className="h2">Enam produk. Satu katalog berkembang.</h2>
             <div className="sec-head__side" data-reveal>
               <p className="lead">
-                Setiap produk dikembangkan berdasarkan kebutuhan bisnis UMKM nyata — dari kuliner, laundry,
-                kecantikan, barbershop, hingga toko retail dan bakery.
+                Bukan hanya restoran — DapCode menyiapkan katalog lintas industri dari kuliner,
+                laundry, kecantikan, barbershop, retail, hingga bakery.
               </p>
-              <a className="link" href="#showcase">Lihat rincian RestoFlow</a>
+              <a className="link" href="#showcase">Lihat highlight katalog</a>
             </div>
           </div>
 
@@ -639,125 +638,114 @@ export function App() {
           </ul>
         </section>
 
-        {/* Lookbook / RestoFlow Detail Showcase */}
+        {/* Multi-Product Showcase Grid (Not RestoFlow-only) */}
         <section id="showcase" className="lookbook">
           <div className="wrap lookbook__head">
-            <span className="status-pill is-released">Rilis Perdana</span>
-            <h2 className="lookbook__title">RestoFlow in detail</h2>
-            <p className="lead" data-reveal>
-              Dirancang dengan React, TypeScript, Vite, dan Tailwind CSS. Siap dipelajari developer maupun
-              dikustomisasi menjadi website pemesanan restoran.
+            <span className="status-pill is-released">Katalog Pilihan</span>
+            <h2 className="lookbook__title">Produk &amp; platform</h2>
+            <p className="lead">
+              Satu etalase untuk mencoba live demo, membeli source code, dan mengelola semua akses
+              produkmu di satu tempat.
             </p>
-            <button type="button" className="btn" onClick={() => setSelectedProduct(restoflow)}>
-              Buka Spesifikasi Lengkap <ArrowUpRight size={15} className="btn__arr" />
-            </button>
           </div>
 
           <div className="wrap gallery">
             <div className="gallery__col gallery__col--a" data-drift="0.06">
               <figure className="shot">
-                <div className="shot__card">
-                  <Search size={20} />
-                  <h3>Pencarian &amp; filter menu</h3>
-                  <p>Pengunjung dapat menemukan kategori makanan dan minuman secara cepat tanpa reload halaman.</p>
-                </div>
-                <figcaption><span>01 · Filter &amp; Search</span><span>Interactive</span></figcaption>
-              </figure>
-              <figure className="shot">
-                <div className="shot__card shot__card--dark shot__card--tall">
-                  <Code2 size={20} />
-                  <pre className="shot__code">
-                    {`src/
-├─ components/
-├─ data/menu.ts
-├─ hooks/useCart.ts
-└─ App.tsx`}
-                  </pre>
-                  <p>Struktur folder modular yang mudah dipahami mahasiswa IT, freelancer, dan agency.</p>
-                </div>
-                <figcaption><span>02 · Arsitektur Kode</span><span>Modular</span></figcaption>
-              </figure>
-            </div>
-
-            <div className="gallery__col gallery__col--b" data-drift="0.16">
-              <figure className="shot">
                 <div className="shot__card" style={{ padding: 12 }}>
                   <ProductMockup variant="resto" />
                 </div>
-                <figcaption><span>03 · Storefront Utama</span><span>React · TS · Vite</span></figcaption>
+                <figcaption>
+                  <span>RestoFlow · Sore &amp; Saji</span>
+                  <span>Live Demo</span>
+                </figcaption>
               </figure>
               <figure className="shot">
-                <div className="shot__card">
-                  <SlidersHorizontal size={20} />
-                  <h3>Varian produk &amp; catatan</h3>
-                  <p>Mendukung pilihan ukuran, level, atau varian sebelum item ditambahkan ke keranjang belanja.</p>
+                <div className="shot__card shot__card--dark">
+                  <Sparkles size={20} />
+                  <h3>BeautyFlow</h3>
+                  <p>Etalase kosmetik dan skincare dengan filter produk, varian shade, dan alur pesan rapi.</p>
                 </div>
-                <figcaption><span>04 · Product Variants</span><span>Ready</span></figcaption>
+                <figcaption><span>03 · Katalog Kecantikan</span><span>Segera Hadir</span></figcaption>
               </figure>
             </div>
 
-            <div className="gallery__col gallery__col--c" data-drift="0.1">
+            <div className="gallery__col gallery__col--b" data-drift="0.14">
+              <figure className="shot">
+                <div className="shot__card shot__card--dark shot__card--tall">
+                  <LayoutDashboard size={22} />
+                  <h3>Dashboard Customer</h3>
+                  <p>
+                    Setelah login dan transaksi Lynk.id diverifikasi sesuai email akunmu, seluruh
+                    produk yang sudah kamu beli otomatis tampil di dashboard pribadi.
+                  </p>
+                  <button type="button" className="btn btn--inv btn--sm" onClick={() => setAuthMode('signup')}>
+                    Daftar Akun <ArrowUpRight size={14} className="btn__arr" />
+                  </button>
+                </div>
+                <figcaption><span>Akses Terpusat</span><span>Customer Area</span></figcaption>
+              </figure>
+              <figure className="shot">
+                <div className="shot__card">
+                  <Layers size={20} />
+                  <h3>LaundryFlow</h3>
+                  <p>Pencatatan transaksi, data pelanggan, status pengerjaan, nota digital, dan laporan.</p>
+                </div>
+                <figcaption><span>02 · Manajemen Laundry</span><span>Segera Hadir</span></figcaption>
+              </figure>
+            </div>
+
+            <div className="gallery__col gallery__col--c" data-drift="0.09">
+              <figure className="shot">
+                <div className="shot__card">
+                  <ShoppingBag size={20} />
+                  <h3>StoreFlow &amp; BakeryFlow</h3>
+                  <p>Solusi katalog retail dan sistem pre-order roti/hampers yang siap dikembangkan.</p>
+                </div>
+                <figcaption><span>05–06 · Retail &amp; Bakery</span><span>Segera Hadir</span></figcaption>
+              </figure>
               <figure className="shot">
                 <div className="shot__card shot__card--dark">
-                  <ShoppingBag size={20} />
-                  <h3>Keranjang belanja</h3>
-                  <p>Ringkasan jumlah item, perubahan kuantitas, dan kalkulasi subtotal yang jelas.</p>
+                  <ShieldCheck size={20} />
+                  <h3>Admin Panel</h3>
+                  <p>Kontrol verifikasi pembayaran Lynk.id, pencocokan email pembeli, dan rilis produk baru.</p>
                 </div>
-                <figcaption><span>05 · Cart System</span><span>Client State</span></figcaption>
-              </figure>
-              <figure className="shot">
-                <div className="shot__card">
-                  <MessageCircle size={20} />
-                  <h3>WhatsApp ordering</h3>
-                  <p>Pesanan terformat otomatis agar alur pemesanan ke nomor bisnis restoran tetap praktis.</p>
-                </div>
-                <figcaption><span>06 · WA Checkout</span><span>No Backend Needed</span></figcaption>
-              </figure>
-              <figure className="shot">
-                <div className="shot__card">
-                  <Smartphone size={20} />
-                  <h3>Desain responsif</h3>
-                  <p>Nyaman digunakan dari layar smartphone pelanggan maupun desktop pengelola.</p>
-                </div>
-                <figcaption><span>07 · Mobile First</span><span>Tailwind CSS</span></figcaption>
+                <figcaption><span>Verifikasi Aman</span><span>Internal System</span></figcaption>
               </figure>
             </div>
           </div>
         </section>
 
-        {/* AI-First Vibe Coding Process */}
-        <section id="proses" className="process">
+        {/* Cara Beli & Verifikasi Timeline */}
+        <section id="pembelian" className="process">
           <div className="wrap process__head">
             <div className="process__copy">
-              <span className="mono">AI-First Development</span>
-              <h2 className="h2">Cara DapWave membangun setiap produk</h2>
+              <span className="mono">Alur Pembelian</span>
+              <h2 className="h2">Dari katalog hingga masuk ke Dashboard</h2>
               <p className="lead" data-reveal>
-                Vibe coding bukan berarti melepas standar engineering. AI membantu mempercepat perencanaan,
-                desain, dan kode — sementara manusia tetap memegang kendali keputusan dan persetujuan rilis.
+                DapCode bukan langganan bulanan. Daftar akun sekali, bayar lewat Lynk.id, lalu
+                produkmu akan tampil di dashboard setelah diverifikasi.
               </p>
             </div>
 
             <div className="process__panel" data-reveal>
-              <span className="process__panel-label">WORKFLOW PRINCIPLE</span>
+              <span className="process__panel-label">SISTEM AKUN &amp; VERIFIKASI</span>
               <div className="process__flow">
-                <span>Idea</span>
-                <span>AI Planning</span>
-                <span>AI Design</span>
-                <span>AI Dev</span>
-                <span>Human Review</span>
-                <span>QA</span>
-                <span>Release</span>
+                <span>Google Login</span>
+                <span>Email &amp; Password</span>
+                <span>Lynk.id Checkout</span>
+                <span>Verifikasi Admin</span>
+                <span>Customer Dashboard</span>
               </div>
               <div className="process__pillars">
-                <span>AI-Assisted Creation.</span>
-                <span>Human-Directed Decisions.</span>
-                <span>Quality-Controlled Delivery.</span>
+                <span>Email akun dicocokkan dengan transaksi.</span>
+                <span>Riwayat produk tersimpan rapi di dashboard.</span>
               </div>
             </div>
           </div>
 
           <ol className="wrap steps" data-steps>
-            {PROCESS_STEPS.map((step) => (
+            {PURCHASE_STEPS.map((step) => (
               <li key={step.title} className="step">
                 <span className="step__dot" aria-hidden="true" />
                 <p className="step__time">{step.time}</p>
@@ -768,132 +756,8 @@ export function App() {
           </ol>
         </section>
 
-        {/* Honest Transparency Progress Bars */}
-        <section id="transparansi" className="facts">
-          <div className="wrap facts__in">
-            <div className="facts__copy">
-              <h2 className="h2">Status pengembangan yang jujur</h2>
-              <p className="lead" data-reveal>
-                Kami tidak menampilkan angka penjualan palsu atau klaim yang belum terjadi. Berikut status
-                katalog DapCode saat ini berdasarkan tahap rilis sebenarnya.
-              </p>
-              <div className="figs" data-reveal="stagger">
-                <p className="fig">
-                  <span className="fig__num">01</span>
-                  <span className="fig__label">produk source code sudah dirilis (RestoFlow)</span>
-                </p>
-                <p className="fig">
-                  <span className="fig__num">05</span>
-                  <span className="fig__label">produk dalam tahap perencanaan katalog</span>
-                </p>
-              </div>
-            </div>
-
-            <ul className="bars" data-chart>
-              {TRANSPARENCY_BARS.map((bar) => (
-                <li key={bar.label} className={`bar ${bar.tone}`}>
-                  <p className="bar__head">
-                    <span className="bar__label">
-                      {bar.label}
-                      <span className="bar__note">{bar.note}</span>
-                    </span>
-                    <span className="bar__value">{bar.value}</span>
-                  </p>
-                  <div className="bar__track" aria-hidden="true">
-                    <div className="bar__fill" />
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </section>
-
-        {/* DapWave vs DapCode Ecosystem Split */}
-        <section id="tentang" className="team">
-          <div className="wrap sec-head">
-            <h2 className="h2">Dua peran dalam satu ekosistem</h2>
-            <div className="sec-head__side" data-reveal>
-              <p className="lead">
-                DapWave mengembangkan produk. DapCode membawanya ke developer, mahasiswa IT, freelancer,
-                agency, dan kebutuhan bisnis nyata.
-              </p>
-              <a className="link" href={REPO_URL} target="_blank" rel="noreferrer">
-                Lihat repository GitHub ↗
-              </a>
-            </div>
-          </div>
-
-          <ul className="wrap people" data-reveal="stagger">
-            <li className="eco-card eco-card--dark">
-              <div>
-                <span className="eco-card__num">01 · STUDIO</span>
-                <h3 className="eco-card__name">DapWave</h3>
-                <p className="eco-card__role">AI-Powered Development Studio</p>
-              </div>
-              <ul className="eco-card__list">
-                <li>Perencanaan produk &amp; PRD</li>
-                <li>UI/UX design &amp; prototyping</li>
-                <li>Frontend &amp; backend development</li>
-                <li>QA, dokumentasi &amp; maintenance</li>
-              </ul>
-            </li>
-            <li className="eco-card">
-              <div>
-                <span className="eco-card__num">02 · MARKETPLACE</span>
-                <h3 className="eco-card__name">DapCode</h3>
-                <p className="eco-card__role">Product Storefront &amp; Distribution</p>
-              </div>
-              <ul className="eco-card__list">
-                <li>Katalog &amp; detail source code</li>
-                <li>Live demo &amp; info lisensi</li>
-                <li>Distribusi paket &amp; changelog</li>
-                <li>Pengelolaan komunitas pengguna</li>
-              </ul>
-            </li>
-            <li className="eco-card">
-              <div>
-                <span className="eco-card__num">03 · KLARIFIKASI</span>
-                <h3 className="eco-card__name">AI-Built ≠ AI-Powered</h3>
-                <p className="eco-card__role">Komunikasi Produk Jujur</p>
-              </div>
-              <ul className="eco-card__list">
-                <li>AI-Built: dibuat dengan workflow AI</li>
-                <li>AI-Powered: punya fitur AI aktif</li>
-                <li>RestoFlow adalah AI-Built Product</li>
-                <li>Tidak ada chatbot tempelan tanpa fungsi</li>
-              </ul>
-            </li>
-            <li className="eco-card">
-              <div>
-                <span className="eco-card__num">04 · TARGET</span>
-                <h3 className="eco-card__name">Developer &amp; UMKM</h3>
-                <p className="eco-card__role">Pembeli vs Pengguna Akhir</p>
-              </div>
-              <ul className="eco-card__list">
-                <li>Developer &amp; mahasiswa IT untuk belajar</li>
-                <li>Freelancer &amp; agency untuk proyek klien</li>
-                <li>UMKM sebagai pengguna akhir aplikasi</li>
-                <li>Kode rapi untuk dikustomisasi lanjut</li>
-              </ul>
-            </li>
-          </ul>
-        </section>
-
-        {/* Manifesto & Principles Marquee (Replaces Fake Testimonials) */}
+        {/* Principles Marquee */}
         <section id="prinsip" className="voices">
-          <figure className="wrap voices__lead">
-            <span className="mono">PRINSIP DAPCODE × DAPWAVE</span>
-            <blockquote>
-              <p className="voices__quote">
-                Good code bukan tentang terlihat rumit. Good code adalah fondasi yang bersih,
-                terdokumentasi, dan siap dipakai untuk membangun proyek nyata lebih cepat.
-              </p>
-            </blockquote>
-            <figcaption className="voices__who">
-              <span className="sign">Design First · Build Functional · Test Thoroughly</span>
-            </figcaption>
-          </figure>
-
           <div className="voices__row" data-marquee>
             <ul className="voices__track">
               {[...PRINCIPLES, ...PRINCIPLES].map((item, idx) => (
@@ -906,81 +770,68 @@ export function App() {
           </div>
         </section>
 
-        {/* Purchase Channels (Not SaaS) */}
-        <section id="pembelian" className="pricing">
-          <div className="wrap sec-head">
-            <h2 className="h2">Model produk digital, tanpa langganan bulanan</h2>
-            <div className="sec-head__side" data-reveal>
-              <p className="lead">
-                Website DapCode berfungsi sebagai etalase resmi. Checkout dilakukan melalui redirect ke
-                kanal pembayaran yang tersedia.
-              </p>
-            </div>
-          </div>
-
+        {/* Account & Checkout Summary Cards */}
+        <section className="pricing">
           <div className="wrap plans" data-reveal="stagger">
             <article className="plan">
-              <h3 className="plan__name">BeliSC</h3>
+              <h3 className="plan__name">Akun Customer</h3>
               <p className="plan__price">
-                <span className="plan__num">Kanal 01</span>
-                <span className="plan__per">Marketplace</span>
+                <span className="plan__num">Login</span>
+                <span className="plan__per">Google / Email</span>
               </p>
               <p className="plan__text">
-                Marketplace source code eksternal sebagai salah satu kanal distribusi produk DapCode.
+                Masuk dengan akun Google atau buat akun baru dengan email dan password sendiri.
               </p>
               <ul className="plan__list">
-                <li>Pilihan alternatif pembelian source code</li>
-                <li>Produk tersedia sesuai daftar rilis aktif</li>
-                <li>Mengikuti ketentuan lisensi produk</li>
+                <li>Simpan daftar produk yang sudah dibeli</li>
+                <li>Status verifikasi pembelian transparan</li>
+                <li>Akses unduhan source code terpusat</li>
               </ul>
-              <button type="button" className="btn btn--line" onClick={() => setSelectedProduct(restoflow)}>
-                Cek Status RestoFlow
+              <button type="button" className="btn btn--line" onClick={() => setAuthMode('signup')}>
+                Daftar Akun
               </button>
             </article>
 
             <article className="plan plan--main">
               <p className="plan__tab">Alur Utama</p>
-              <h3 className="plan__name">DapCode × Lynk.id</h3>
+              <h3 className="plan__name">Checkout Lynk.id</h3>
               <p className="plan__price">
-                <span className="plan__num">Source Code</span>
-                <span className="plan__per">ZIP + Docs</span>
+                <span className="plan__num">Verified</span>
+                <span className="plan__per">Email + Link ID</span>
               </p>
               <p className="plan__text">
-                Buka katalog, tinjau detail produk, lalu klik Buy Now untuk diarahkan ke checkout resmi di Lynk.id.
+                Pilih produk di katalog, bayar lewat Lynk.id, dan transaksi dicocokkan sesuai email akunmu.
               </p>
               <ul className="plan__list">
-                <li>Paket source code ZIP siap dikembangkan</li>
-                <li>Dokumentasi instalasi dan penggunaan</li>
-                <li>Tidak memerlukan langganan SaaS</li>
-                <li>Tautan resmi dihubungkan saat publikasi</li>
+                <li>Paket source code ZIP + dokumentasi</li>
+                <li>Tanpa biaya langganan bulanan</li>
+                <li>Live demo tersedia sebelum membeli</li>
+                <li>Otomatis masuk dashboard setelah verifikasi</li>
               </ul>
               <button type="button" className="btn btn--inv" onClick={() => setSelectedProduct(restoflow)}>
-                Lihat RestoFlow <ArrowUpRight size={15} className="btn__arr" />
+                Cek RestoFlow <ArrowUpRight size={15} className="btn__arr" />
               </button>
             </article>
 
             <article className="plan">
-              <h3 className="plan__name">Discord DapCode</h3>
+              <h3 className="plan__name">Admin Panel</h3>
               <p className="plan__price">
-                <span className="plan__num">Komunitas</span>
-                <span className="plan__per">Ecosystem</span>
+                <span className="plan__num">Kontrol</span>
+                <span className="plan__per">Order &amp; Katalog</span>
               </p>
               <p className="plan__text">
-                Ruang informasi rilis, changelog, diskusi developer, laporan bug, dan masukan produk.
+                Sistem internal untuk memverifikasi pembayaran Lynk.id, akun customer, dan rilis produk.
               </p>
               <ul className="plan__list">
-                <li>Info produk baru &amp; pembaruan katalog</li>
-                <li>Dibantu bot DapCode Assistant</li>
-                <li>Bukan pengganti dokumentasi produk</li>
+                <li>Verifikasi transaksi &amp; link ID pembeli</li>
+                <li>Kelola status akses per customer</li>
+                <li>Update katalog &amp; tautan live demo</li>
               </ul>
-              <a className="btn btn--line" href="#komunitas">
-                Info Komunitas
-              </a>
+              <button type="button" className="btn btn--line" onClick={() => setAuthMode('login')}>
+                Masuk
+              </button>
             </article>
           </div>
-          <p className="wrap pricing__note">
-            Catatan: Pembelian source code tidak otomatis mencakup layanan hosting atau pengembangan custom.
-          </p>
         </section>
 
         {/* FAQ */}
@@ -989,9 +840,11 @@ export function App() {
             <div className="faq__head">
               <h2 className="h2">Pertanyaan umum</h2>
               <p className="lead" data-reveal>
-                Hal-hal penting seputar perbedaan DapCode &amp; DapWave, status produk, AI workflow, dan alur pembelian.
+                Informasi singkat seputar akun, verifikasi Lynk.id, dashboard customer, dan katalog produk.
               </p>
-              <a className="link" href="#komunitas">Hubungi ekosistem DapCode</a>
+              <button type="button" className="link" onClick={() => setAuthMode('signup')} style={{ width: 'max-content' }}>
+                Buat akun DapCode
+              </button>
             </div>
             <div className="faq__list" data-rules>
               {FAQ_ITEMS.map((item) => (
@@ -1008,72 +861,21 @@ export function App() {
             </div>
           </div>
         </section>
-
-        {/* Community & Repo Contact */}
-        <section id="komunitas" className="contact">
-          <div className="wrap contact__in">
-            <div className="contact__copy">
-              <h2 className="contact__title">Ikuti perkembangan katalog &amp; komunitas</h2>
-              <a className="contact__mail" href={REPO_URL} target="_blank" rel="noreferrer">
-                github.com/dapwavee-labs/dapcode
-              </a>
-              <dl className="contact__list" data-reveal="stagger">
-                <div>
-                  <dt>Development Studio</dt>
-                  <dd>DapWave<br />AI-Powered Studio</dd>
-                </div>
-                <div>
-                  <dt>Marketplace</dt>
-                  <dd>DapCode<br />Product Storefront</dd>
-                </div>
-                <div>
-                  <dt>Komunitas</dt>
-                  <dd>Discord DapCode<br />+ DapCode Assistant</dd>
-                </div>
-                <div>
-                  <dt>Tahap Berikutnya</dt>
-                  <dd>DapWave AI Office<br /><span style={{ fontSize: 13, color: 'var(--muted)' }}>(Rencana jangka panjang)</span></dd>
-                </div>
-              </dl>
-              <div className="contact__actions">
-                <button type="button" className="btn" onClick={() => setSelectedProduct(restoflow)}>
-                  Jelajahi RestoFlow <ArrowUpRight size={15} className="btn__arr" />
-                </button>
-                <a className="btn btn--line" href={REPO_URL} target="_blank" rel="noreferrer">
-                  Buka GitHub
-                </a>
-              </div>
-            </div>
-
-            <div className="contact__panel">
-              <div className="contact__panel-head">
-                <span className="mono" style={{ opacity: 0.7 }}>ECOSYSTEM ROADMAP</span>
-                <span className="status-pill" style={{ color: '#fff', borderColor: 'rgba(255,255,255,0.35)' }}>
-                  2026
-                </span>
-              </div>
-              <ul className="contact__panel-list">
-                <li><span>Tahap 1 · Katalog UMKM</span><span>RestoFlow Dirilis</span></li>
-                <li><span>Tahap 2 · Official Storefront</span><span>Sedang Berjalan</span></li>
-                <li><span>Tahap 3 · Ekspansi Produk</span><span>Perencanaan</span></li>
-                <li><span>Tahap 4 · DapWave AI Office</span><span>Konsep Masa Depan</span></li>
-              </ul>
-              <p style={{ fontSize: 13, opacity: 0.65 }}>
-                Built with AI. Directed by Humans. Developed by DapWave. Available on DapCode.
-              </p>
-            </div>
-          </div>
-        </section>
       </main>
 
-      {/* Dark Editorial Footer */}
+      {/* Dark Editorial Footer — No GitHub link, No DapWave */}
       <footer className="foot" id="footer">
         <div className="wrap foot__top">
           <div>
             <h2 className="foot__title">GOOD CODE. BETTER PROJECTS.</h2>
-            <button type="button" className="btn btn--inv" onClick={() => setSelectedProduct(restoflow)}>
-              Lihat RestoFlow <ArrowUpRight size={15} className="btn__arr" />
-            </button>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
+              <button type="button" className="btn btn--inv" onClick={() => setAuthMode('signup')}>
+                Daftar Akun <ArrowUpRight size={15} className="btn__arr" />
+              </button>
+              <a className="btn btn--line btn--line-inv" href={RESTOFLOW_DEMO_URL} target="_blank" rel="noreferrer">
+                Demo RestoFlow <ExternalLink size={14} />
+              </a>
+            </div>
           </div>
 
           <nav className="foot__cols" aria-label="Footer">
@@ -1087,29 +889,18 @@ export function App() {
               </ul>
             </div>
             <div>
-              <h3>Ekosistem</h3>
+              <h3>Platform</h3>
               <ul>
-                <li><a className="link" href="#tentang">DapWave Studio</a></li>
-                <li><a className="link" href="#proses">AI-First Process</a></li>
-                <li><a className="link" href="#transparansi">Status Katalog</a></li>
-              </ul>
-            </div>
-            <div>
-              <h3>Informasi</h3>
-              <ul>
-                <li><a className="link" href="#pembelian">Alur Pembelian</a></li>
+                <li><a className="link" href="#pembelian">Cara Beli</a></li>
+                <li><a className="link" href="#showcase">Dashboard Customer</a></li>
                 <li><a className="link" href="#faq">FAQ</a></li>
-                <li><a className="link" href="#komunitas">Discord DapCode</a></li>
               </ul>
             </div>
             <div>
-              <h3>Kode</h3>
+              <h3>Akun</h3>
               <ul>
-                <li>
-                  <a className="link" href={REPO_URL} target="_blank" rel="noreferrer">
-                    GitHub Repository
-                  </a>
-                </li>
+                <li><button type="button" className="link" onClick={() => setAuthMode('login')}>Masuk</button></li>
+                <li><button type="button" className="link" onClick={() => setAuthMode('signup')}>Daftar</button></li>
               </ul>
             </div>
           </nav>
@@ -1122,15 +913,24 @@ export function App() {
         </div>
 
         <div className="wrap foot__base">
-          <span>© 2026 DapCode · Built by DapWave</span>
+          <span>© 2026 DapCode</span>
           <p>
-            <span>AI-Built Software Products</span>
+            <span>Source Code Marketplace</span>
             <span>Not a SaaS Subscription</span>
           </p>
         </div>
       </footer>
 
-      <ProductModal product={selectedProduct} onClose={() => setSelectedProduct(null)} />
+      <ProductModal
+        product={selectedProduct}
+        onClose={() => setSelectedProduct(null)}
+        onOpenAuth={(mode) => setAuthMode(mode)}
+      />
+      <AuthModal
+        mode={authMode}
+        onModeChange={(mode) => setAuthMode(mode)}
+        onClose={() => setAuthMode(null)}
+      />
     </div>
   );
 }

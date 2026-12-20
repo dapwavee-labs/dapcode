@@ -1,14 +1,15 @@
 import React, { useEffect } from 'react';
-import { ArrowUpRight, Check, X } from 'lucide-react';
+import { ArrowUpRight, Check, ExternalLink, X } from 'lucide-react';
 import type { ProductItem } from '../data/catalog';
 import { ProductMockup } from './ProductVisuals';
 
 interface ProductModalProps {
   product: ProductItem | null;
   onClose: () => void;
+  onOpenAuth: (mode: 'login' | 'signup') => void;
 }
 
-export const ProductModal: React.FC<ProductModalProps> = ({ product, onClose }) => {
+export const ProductModal: React.FC<ProductModalProps> = ({ product, onClose, onOpenAuth }) => {
   useEffect(() => {
     if (!product) return;
     const onKey = (e: KeyboardEvent) => {
@@ -50,11 +51,6 @@ export const ProductModal: React.FC<ProductModalProps> = ({ product, onClose }) 
 
           <p className="modal-summary">{product.summary}</p>
 
-          <div className="modal-ai-note">
-            <strong>{product.aiClassification}</strong>
-            <span>{product.aiNote}</span>
-          </div>
-
           <div className="modal-grid">
             <div>
               <h4>Fitur Utama</h4>
@@ -92,17 +88,29 @@ export const ProductModal: React.FC<ProductModalProps> = ({ product, onClose }) 
           <div className="modal-release-box">
             <p>{product.releaseNote}</p>
             <div className="modal-actions">
+              {product.demoUrl && (
+                <a className="btn btn--inv" href={product.demoUrl} target="_blank" rel="noreferrer">
+                  Buka Live Demo <ExternalLink size={14} />
+                </a>
+              )}
               {product.checkoutUrl ? (
-                <a className="btn" href={product.checkoutUrl} target="_blank" rel="noreferrer">
+                <a className="btn btn--inv" href={product.checkoutUrl} target="_blank" rel="noreferrer">
                   Buy Now (Lynk.id) <ArrowUpRight size={15} />
                 </a>
               ) : (
-                <a className="btn" href="#pembelian" onClick={onClose}>
-                  Lihat Alur Pembelian <ArrowUpRight size={15} />
-                </a>
+                <button
+                  type="button"
+                  className="btn btn--line"
+                  onClick={() => {
+                    onClose();
+                    onOpenAuth('signup');
+                  }}
+                >
+                  Daftar untuk Akses Pembelian
+                </button>
               )}
               <button type="button" className="btn btn--line" onClick={onClose}>
-                Kembali ke Katalog
+                Tutup
               </button>
             </div>
           </div>

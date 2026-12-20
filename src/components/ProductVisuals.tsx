@@ -4,15 +4,13 @@ import {
   Check,
   Code2,
   FileCode2,
-  Filter,
   FolderOpen,
   Layers,
-  MessageCircle,
-  Search,
-  ShoppingBag,
-  Sparkles,
+  ShieldCheck,
   Terminal,
+  UserCheck,
 } from 'lucide-react';
+import restoflowDemoImg from '../assets/restoflow-demo.png';
 
 interface MockupProps {
   variant: 'resto' | 'laundry' | 'beauty' | 'barber' | 'store' | 'bakery';
@@ -22,64 +20,26 @@ interface MockupProps {
 export const ProductMockup: React.FC<MockupProps> = ({ variant, compact = false }) => {
   if (variant === 'resto') {
     return (
-      <div className={`ui-mock ui-mock--resto ${compact ? 'is-compact' : ''}`} aria-label="Pratinjau antarmuka RestoFlow">
+      <div className={`ui-mock ui-mock--demo ${compact ? 'is-compact' : ''}`} aria-label="Tampilan asli demo RestoFlow — Sore & Saji">
         <div className="ui-mock__bar">
           <div className="ui-mock__dots">
             <span />
             <span />
             <span />
           </div>
-          <span className="ui-mock__url">restoflow · v1.0</span>
+          <span className="ui-mock__url">Sore &amp; Saji · Live Demo</span>
           <span className="ui-mock__pill">DIRILIS</span>
         </div>
-
-        <div className="ui-mock__body">
-          <div className="ui-mock__resto-top">
-            <div>
-              <p className="ui-mock__kicker">MENU DIGITAL</p>
-              <p className="ui-mock__heading">Kopi &amp; Kitchen</p>
-            </div>
-            <div className="ui-mock__cart">
-              <ShoppingBag size={14} />
-              <span>3 item</span>
-            </div>
-          </div>
-
-          <div className="ui-mock__search">
-            <Search size={13} />
-            <span>Cari menu, kategori, varian...</span>
-            <Filter size={13} />
-          </div>
-
-          <div className="ui-mock__chips">
-            <span className="is-active">Semua</span>
-            <span>Makanan</span>
-            <span>Kopi</span>
-            <span>Non-Kopi</span>
-          </div>
-
-          <div className="ui-mock__grid">
-            <div className="ui-mock__item">
-              <div className="ui-mock__thumb" />
-              <div className="ui-mock__meta">
-                <strong>Nasi Goreng Kampung</strong>
-                <span>Rp38.000 · 3 varian</span>
-              </div>
-            </div>
-            <div className="ui-mock__item">
-              <div className="ui-mock__thumb is-alt" />
-              <div className="ui-mock__meta">
-                <strong>Kopi Susu Gula Aren</strong>
-                <span>Rp24.000 · Dingin/Panas</span>
-              </div>
-            </div>
-          </div>
-
-          <div className="ui-mock__wa">
-            <MessageCircle size={14} />
-            <span>Lanjut Order via WhatsApp</span>
-            <ArrowUpRight size={14} />
-          </div>
+        <div className="ui-mock__screen">
+          <img
+            src={restoflowDemoImg}
+            alt="Tampilan asli demo RestoFlow — Sore & Saji Resto Nusantara"
+            className="ui-mock__img"
+          />
+        </div>
+        <div className="ui-mock__caption">
+          <span>Menu digital · Varian · Keranjang · WhatsApp Order</span>
+          <ArrowUpRight size={13} />
         </div>
       </div>
     );
@@ -122,7 +82,7 @@ export const ProductMockup: React.FC<MockupProps> = ({ variant, compact = false 
     <div className={`ui-mock ui-mock--blueprint ${compact ? 'is-compact' : ''}`} aria-label={`Rencana produk ${info.title}`}>
       <div className="ui-mock__bar">
         <span className="ui-mock__url">{info.tag}</span>
-        <span className="ui-mock__pill is-ghost">PERENCANAAN</span>
+        <span className="ui-mock__pill is-ghost">SEGERA</span>
       </div>
       <div className="ui-mock__bp-body">
         <div className="ui-mock__bp-wire">
@@ -142,7 +102,7 @@ export const ProductMockup: React.FC<MockupProps> = ({ variant, compact = false 
             </div>
           ))}
         </div>
-        <p className="ui-mock__bp-foot">Spesifikasi &amp; visual dirancang berbeda saat masuk tahap build.</p>
+        <p className="ui-mock__bp-foot">Identitas visual &amp; live demo diumumkan saat siap rilis.</p>
       </div>
     </div>
   );
@@ -152,18 +112,18 @@ export const HeroCardCode: React.FC = () => (
   <div className="hcard hcard--dark">
     <div className="hcard__top">
       <Terminal size={14} />
-      <span>src/catalog</span>
+      <span>dapcode/catalog</span>
     </div>
     <pre className="hcard__code">
-      {`export const restoflow = {
-  status: "RELEASED",
-  stack: ["React", "TS", "Vite"],
-  type: "AI-Built",
+      {`export const catalog = {
+  brand: "DapCode",
+  released: 1,
+  upcoming: 5,
   saas: false
 };`}
     </pre>
     <div className="hcard__foot">
-      <span>CLEAN STRUCTURE</span>
+      <span>SOURCE CODE</span>
       <Check size={13} />
     </div>
   </div>
@@ -184,13 +144,14 @@ export const HeroCardStack: React.FC = () => (
   <div className="hcard hcard--light">
     <div className="hcard__top">
       <Layers size={14} />
-      <span>TECH STACK</span>
+      <span>KATEGORI</span>
     </div>
     <div className="hcard__stack-list">
-      <span>React 19</span>
-      <span>TypeScript</span>
-      <span>Vite</span>
-      <span>Tailwind CSS</span>
+      <span>RestoFlow</span>
+      <span>LaundryFlow</span>
+      <span>BeautyFlow</span>
+      <span>BarberFlow</span>
+      <span>Store &amp; Bakery</span>
     </div>
   </div>
 );
@@ -198,36 +159,38 @@ export const HeroCardStack: React.FC = () => (
 export const HeroCardCenter: React.FC = () => (
   <div className="hcard hcard--center">
     <div className="hcard__center-head">
-      <span className="hcard__badge">DIRILIS</span>
+      <span className="hcard__badge">NEW</span>
       <Code2 size={15} />
+    </div>
+    <div className="hcard__demo-mini">
+      <img src={restoflowDemoImg} alt="Pratinjau RestoFlow" />
     </div>
     <div className="hcard__center-title">
       <strong>RestoFlow</strong>
-      <span>Digital Menu &amp; WA Order</span>
-    </div>
-    <div className="hcard__center-bars">
-      <span />
-      <span />
-      <span />
+      <span>Rilis Perdana</span>
     </div>
     <div className="hcard__center-foot">
-      <span>Source Code ZIP</span>
+      <span>Live Demo Aktif</span>
       <ArrowUpRight size={14} />
     </div>
   </div>
 );
 
-export const HeroCardWorkflow: React.FC = () => (
+export const HeroCardAuth: React.FC = () => (
   <div className="hcard hcard--stone">
     <div className="hcard__top">
-      <Sparkles size={14} />
-      <span>WORKFLOW</span>
+      <UserCheck size={14} />
+      <span>AKUN &amp; AKSES</span>
     </div>
     <div className="hcard__wf">
-      <span>Idea</span>
-      <span>→ AI Build</span>
-      <span>→ Human QA</span>
-      <span>→ Release</span>
+      <span>Login Google</span>
+      <span>Email &amp; Password</span>
+      <span>Verifikasi Lynk.id</span>
+      <span>Dashboard Customer</span>
+    </div>
+    <div className="hcard__foot" style={{ borderColor: 'rgba(17,17,17,0.14)', opacity: 0.72 }}>
+      <span>ADMIN PANEL</span>
+      <ShieldCheck size={13} />
     </div>
   </div>
 );
@@ -236,12 +199,12 @@ export const HeroCardZip: React.FC = () => (
   <div className="hcard hcard--light">
     <div className="hcard__top">
       <FolderOpen size={14} />
-      <span>PACKAGE</span>
+      <span>PAKET PRODUK</span>
     </div>
     <div className="hcard__zip">
       <div className="hcard__zip-row">
         <FileCode2 size={13} />
-        <span>src/</span>
+        <span>source-code.zip</span>
       </div>
       <div className="hcard__zip-row">
         <FileCode2 size={13} />
