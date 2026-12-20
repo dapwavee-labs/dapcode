@@ -249,9 +249,10 @@ export function App() {
         });
       });
 
-      // Animated Timeline Steps progress bar & glowing dots (restored from Loudcloth HTML!)
+      // Animated Timeline Steps progress bar & glowing dots (real DOM bar scrub!)
       rootEl.querySelectorAll<HTMLElement>('[data-steps]').forEach((list) => {
         const steps = [...list.querySelectorAll<HTMLElement>('.step')];
+        const bar = list.querySelector<HTMLElement>('.steps__progress');
         let marks: number[] = [];
         mm.add({ wide: '(min-width: 821px)', narrow: '(max-width: 820px)' }, (mc) => {
           const down = Boolean(mc.conditions?.narrow);
@@ -262,24 +263,27 @@ export function App() {
               return down ? (b.top - r.top) / Math.max(1, r.height) : (b.left - r.left) / Math.max(1, r.width);
             });
           };
-          gsap.fromTo(
-            list,
-            { '--prog': 0 },
-            {
-              '--prog': 1,
-              ease: 'none',
-              scrollTrigger: {
-                trigger: list,
-                start: down ? 'top 78%' : 'top 82%',
-                end: down ? 'bottom 62%' : 'top 38%',
-                scrub: 0.4,
-                onRefresh: measure,
-                onUpdate: (self) => {
-                  steps.forEach((s, i) => s.classList.toggle('is-on', self.progress >= (marks[i] || 0) - 0.01));
+          measure();
+          if (bar) {
+            gsap.fromTo(
+              bar,
+              down ? { scaleY: 0, scaleX: 1 } : { scaleX: 0, scaleY: 1 },
+              {
+                ...(down ? { scaleY: 1 } : { scaleX: 1 }),
+                ease: 'none',
+                scrollTrigger: {
+                  trigger: list,
+                  start: down ? 'top 80%' : 'top 86%',
+                  end: down ? 'bottom 58%' : 'top 36%',
+                  scrub: 0.35,
+                  onRefresh: measure,
+                  onUpdate: (self) => {
+                    steps.forEach((s, i) => s.classList.toggle('is-on', self.progress >= (marks[i] || 0) - 0.02));
+                  },
                 },
               },
-            },
-          );
+            );
+          }
         });
       });
 
@@ -648,6 +652,7 @@ export function App() {
             </p>
           </div>
           <ol className="wrap steps" data-steps>
+            <span className="steps__progress" aria-hidden="true" />
             {PURCHASE_STEPS.map((step) => (
               <li key={step.title} className="step">
                 <span className="step__dot" aria-hidden="true" />
@@ -679,6 +684,7 @@ export function App() {
             </article>
 
             <article className="plan plan--main">
+              <span className="plan__tab">Alur Utama</span>
               <span className="plan__tag">Checkout utama</span>
               <h3 className="plan__name">Lynk.id Verified</h3>
               <p className="plan__text">
