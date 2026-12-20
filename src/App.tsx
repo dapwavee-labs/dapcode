@@ -108,6 +108,12 @@ export function App() {
       });
     });
 
+    rootEl.querySelectorAll<HTMLElement>('.collage .look').forEach((card, i) => {
+      card.style.setProperty('--fd', `${(3.2 + (i % 3) * 0.7).toFixed(1)}s`);
+      card.style.setProperty('--fdl', `${(-i * 0.6).toFixed(1)}s`);
+      card.style.setProperty('--fa', `${i % 2 ? 4 : -4}px`);
+    });
+
     if (!html.classList.contains('motion')) {
       return () => window.removeEventListener('scroll', onScrollHdr);
     }
@@ -218,6 +224,78 @@ export function App() {
           tl.fromTo([...overlay.children], { y: 44, opacity: 0 }, { y: 0, opacity: 1, duration: 0.24, stagger: 0.06, ease: 'power2.out' }, 0.5);
         }
         tl.to({}, { duration: 0.16 });
+
+        // Stacked folders scale & dim (restored from Loudcloth HTML!)
+        rootEl.querySelectorAll<HTMLElement>('[data-folders]').forEach((box) => {
+          const items = [...box.querySelectorAll<HTMLElement>('.folder')];
+          items.forEach((f, i) => {
+            const next = items[i + 1];
+            const inner = f.querySelector<HTMLElement>('.folder__in');
+            const body = f.querySelector<HTMLElement>('.folder__body');
+            if (!next || !inner) return;
+            const ftl = gsap.timeline({
+              defaults: { ease: 'none' },
+              scrollTrigger: {
+                trigger: next,
+                start: 'top bottom',
+                end: () => `top ${parseFloat(getComputedStyle(next).top) || 0}px`,
+                scrub: true,
+                invalidateOnRefresh: true,
+              },
+            });
+            ftl.to(inner, { scale: 0.955 }, 0);
+            if (body) ftl.to(body, { '--dim': 0.26 }, 0);
+          });
+        });
+      });
+
+      // Animated Timeline Steps progress bar & glowing dots (restored from Loudcloth HTML!)
+      rootEl.querySelectorAll<HTMLElement>('[data-steps]').forEach((list) => {
+        const steps = [...list.querySelectorAll<HTMLElement>('.step')];
+        let marks: number[] = [];
+        mm.add({ wide: '(min-width: 821px)', narrow: '(max-width: 820px)' }, (mc) => {
+          const down = Boolean(mc.conditions?.narrow);
+          const measure = () => {
+            const r = list.getBoundingClientRect();
+            marks = steps.map((s) => {
+              const b = s.getBoundingClientRect();
+              return down ? (b.top - r.top) / Math.max(1, r.height) : (b.left - r.left) / Math.max(1, r.width);
+            });
+          };
+          gsap.fromTo(
+            list,
+            { '--prog': 0 },
+            {
+              '--prog': 1,
+              ease: 'none',
+              scrollTrigger: {
+                trigger: list,
+                start: down ? 'top 78%' : 'top 82%',
+                end: down ? 'bottom 62%' : 'top 38%',
+                scrub: 0.4,
+                onRefresh: measure,
+                onUpdate: (self) => {
+                  steps.forEach((s, i) => s.classList.toggle('is-on', self.progress >= (marks[i] || 0) - 0.01));
+                },
+              },
+            },
+          );
+        });
+      });
+
+      // Animated FAQ rules (restored from Loudcloth HTML!)
+      rootEl.querySelectorAll<HTMLElement>('[data-rules]').forEach((list) => {
+        const rows = list.querySelectorAll<HTMLElement>('.qa');
+        gsap.fromTo(
+          rows,
+          { '--rule': 0 },
+          {
+            '--rule': 1,
+            ease: 'none',
+            stagger: 0.14,
+            scrollTrigger: { trigger: list, start: 'top 86%', end: 'bottom 70%', scrub: 0.45 },
+          },
+        );
       });
 
       // Wordmark rise in footer
@@ -489,48 +567,70 @@ export function App() {
           <div className="wrap folders" data-folders>
             {folderProducts.map((product) => {
               const isDarkPlate = product.tone === 'tone-1' || product.tone === 'tone-4';
+              const mobileCompanion =
+                product.mockupVariant === 'resto' ? (
+                  <FullScreenAnalytics />
+                ) : product.mockupVariant === 'laundry' ? (
+                  <FullScreenLaundry />
+                ) : product.mockupVariant === 'beauty' ? (
+                  <FullScreenBeauty />
+                ) : (
+                  <FullScreenBarber />
+                );
               return (
                 <article key={product.id} className={`folder ${product.tone}`}>
-                  <h3 className="folder__tab">
-                    <span>{product.name}</span>
-                    <span className="folder__tab-status">· {product.statusLabel}</span>
-                  </h3>
-                  <div className="folder__body">
-                    <div className="folder__text">
-                      <div>
-                        <p className="folder__lead">{product.tagline}</p>
-                        <div className="folder__tags">
-                          <span>{product.statusLabel}</span>
-                          {product.stack.slice(0, 4).map((s) => (
-                            <span key={s}>{s}</span>
-                          ))}
+                  <div className="folder__in">
+                    <h3 className="folder__tab">
+                      <span>{product.name}</span>
+                      <span className="folder__tab-status">· {product.statusLabel}</span>
+                    </h3>
+                    <div className="folder__body">
+                      <div className="folder__text">
+                        <div>
+                          <p className="folder__lead">{product.tagline}</p>
+                          <div className="folder__tags">
+                            <span>{product.statusLabel}</span>
+                            {product.stack.slice(0, 4).map((s) => (
+                              <span key={s}>{s}</span>
+                            ))}
+                          </div>
+                        </div>
+
+                        <div className="folder__stat">
+                          <span className="folder__stat-num">{product.metricNumber}</span>
+                          <span className="folder__stat-label">{product.metricLabel}</span>
+                        </div>
+
+                        <div className="folder__actions">
+                          <button
+                            type="button"
+                            className={`btn ${isDarkPlate ? 'btn-plate-light' : 'btn-plate-dark'}`}
+                            onClick={() => setSelectedProduct(product)}
+                          >
+                            Detail {product.name} <ArrowUpRight size={15} className="btn__arr" />
+                          </button>
+                          {product.demoUrl && (
+                            <a
+                              className={`btn ${isDarkPlate ? 'btn-plate-light-line' : 'btn-plate-dark-line'}`}
+                              href={product.demoUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                            >
+                              Live demo <ExternalLink size={14} />
+                            </a>
+                          )}
                         </div>
                       </div>
 
-                      <div className="folder__actions">
-                        <button
-                          type="button"
-                          className={`btn ${isDarkPlate ? 'btn-plate-light' : 'btn-plate-dark'}`}
-                          onClick={() => setSelectedProduct(product)}
-                        >
-                          Detail {product.name} <ArrowUpRight size={15} className="btn__arr" />
-                        </button>
-                        {product.demoUrl && (
-                          <a
-                            className={`btn ${isDarkPlate ? 'btn-plate-light-line' : 'btn-plate-dark-line'}`}
-                            href={product.demoUrl}
-                            target="_blank"
-                            rel="noreferrer"
-                          >
-                            Live demo <ExternalLink size={14} />
-                          </a>
-                        )}
+                      <div className="folder__stage">
+                        <div className="folder__desktop">
+                          <ProductMockup variant={product.mockupVariant} />
+                        </div>
+                        <div className="folder__mobile" aria-hidden="true">
+                          {mobileCompanion}
+                        </div>
                       </div>
                     </div>
-
-                    <figure className="folder__photo">
-                      <ProductMockup variant={product.mockupVariant} />
-                    </figure>
                   </div>
                 </article>
               );
@@ -547,9 +647,10 @@ export function App() {
               Lynk.id diverifikasi lalu masuk ke Dashboard Customer.
             </p>
           </div>
-          <ol className="wrap steps">
+          <ol className="wrap steps" data-steps>
             {PURCHASE_STEPS.map((step) => (
               <li key={step.title} className="step">
+                <span className="step__dot" aria-hidden="true" />
                 <span className="step__time">{step.time}</span>
                 <h3 className="step__title">{step.title}</h3>
                 <p className="step__text">{step.text}</p>
@@ -620,7 +721,7 @@ export function App() {
                 Info singkat seputar akun, verifikasi pembayaran Lynk.id, dashboard, dan katalog.
               </p>
             </div>
-            <div>
+            <div data-rules>
               {FAQ_ITEMS.map((item) => (
                 <details key={item.q} className="qa">
                   <summary>
