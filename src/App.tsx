@@ -36,9 +36,18 @@ import { AuthModal, type AuthMode } from './components/AuthModal';
 
 gsap.registerPlugin(ScrollTrigger);
 
+const TIKTOK_URL = 'https://www.tiktok.com/@dapwave?lang=en';
+
 const TikTokIcon = () => (
   <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
     <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64c.29 0 .58.04.86.12V9.4a6.33 6.33 0 0 0-.86-.06A6.34 6.34 0 0 0 3.14 15.7a6.34 6.34 0 0 0 10.82 4.48 6.3 6.3 0 0 0 1.86-4.48V8.81a8.28 8.28 0 0 0 4.84 1.56V6.93c-.36 0-.72-.08-1.07-.24Z" />
+  </svg>
+);
+
+const AvatarIcon = () => (
+  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+    <circle cx="12" cy="8.2" r="3.8" fill="#f5f5f3" />
+    <path d="M4.8 19.6c0-3.4 3.2-5.6 7.2-5.6s7.2 2.2 7.2 5.6" fill="#f5f5f3" />
   </svg>
 );
 
@@ -125,45 +134,90 @@ export function App() {
     const ctx = gsap.context(() => {
       // Hero staggered entrance
       gsap.from('.hero__head > *', {
-        y: 26,
+        y: 24,
         opacity: 0,
-        duration: 0.9,
+        duration: 0.85,
         ease: 'power3.out',
         stagger: 0.08,
         clearProps: 'transform,opacity',
       });
       gsap.from('.collage .look', {
-        y: 44,
+        y: 40,
         opacity: 0,
-        duration: 1,
+        duration: 0.95,
         ease: 'power3.out',
-        stagger: 0.07,
-        delay: 0.15,
+        stagger: 0.06,
+        delay: 0.12,
         clearProps: 'transform,opacity',
       });
 
-      // Subtle floating drift on hero columns while scrolling
-      rootEl.querySelectorAll<HTMLElement>('[data-col-drift]').forEach((col) => {
-        const k = parseFloat(col.dataset.colDrift || '0');
-        gsap.to(col, {
-          y: k,
-          ease: 'none',
-          scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: true },
-        });
-      });
+      // Restored original HTML Sticky Hero -> Flood Zoom-Reveal into tilted product wall!
+      const mm = gsap.matchMedia();
+      mm.add('(min-width: 901px)', () => {
+        const hero = rootEl.querySelector<HTMLElement>('.hero');
+        const stage = hero?.querySelector<HTMLElement>('.hero__stage');
+        const flood = hero?.querySelector<HTMLElement>('[data-flood]');
+        const from = hero?.querySelector<HTMLElement>('[data-flood-from]');
+        if (!hero || !stage || !flood || !from) return;
 
-      // Tilted 3-row product wall opposing horizontal scrub (image 1!)
-      rootEl.querySelectorAll<HTMLElement>('[data-wall-row]').forEach((row, idx) => {
-        const dir = idx % 2 === 0 ? -1 : 1;
-        gsap.fromTo(
-          row,
-          { xPercent: dir * -4 },
-          {
-            xPercent: dir * 8,
-            ease: 'none',
-            scrollTrigger: { trigger: '.wall', start: 'top bottom', end: 'bottom top', scrub: 0.5 },
+        const startClip = () => {
+          const s = stage.getBoundingClientRect();
+          const f = from.getBoundingClientRect();
+          const r = parseFloat(getComputedStyle(from).borderTopLeftRadius) || 16;
+          return `inset(${(f.top - s.top).toFixed(1)}px ${(s.right - f.right).toFixed(1)}px ${(s.bottom - f.bottom).toFixed(1)}px ${(f.left - s.left).toFixed(1)}px round ${r}px)`;
+        };
+        const drift = (el: HTMLElement) => {
+          const s = stage.getBoundingClientRect();
+          const f = el.getBoundingClientRect();
+          return (f.left + f.width / 2 - (s.left + s.width / 2)) / s.width;
+        };
+
+        const tl = gsap.timeline({
+          defaults: { ease: 'none' },
+          scrollTrigger: {
+            trigger: hero,
+            start: 'top top',
+            end: 'bottom bottom',
+            scrub: 0.55,
+            invalidateOnRefresh: true,
           },
-        );
+        });
+
+        tl.fromTo(
+          flood,
+          { clipPath: startClip },
+          { clipPath: 'inset(0px 0px 0px 0px round 0px)', duration: 0.55, ease: 'power2.inOut' },
+          0,
+        ).fromTo(flood, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.08 }, 0);
+
+        const head = hero.querySelector('.hero__head');
+        if (head) tl.to(head, { yPercent: -40, opacity: 0, duration: 0.35 }, 0);
+
+        hero.querySelectorAll<HTMLElement>('.collage__col').forEach((col) => {
+          if (col.contains(from)) return;
+          tl.to(
+            col,
+            {
+              x: () => drift(col) * window.innerWidth * 0.45,
+              y: () => -Math.abs(drift(col)) * window.innerHeight * 0.5,
+              duration: 0.55,
+              ease: 'power1.in',
+            },
+            0,
+          );
+        });
+
+        // Subtle horizontal scrub on the tilted rows INSIDE the zoomed flood wall!
+        flood.querySelectorAll<HTMLElement>('[data-wall-row]').forEach((row, idx) => {
+          const dir = idx % 2 === 0 ? -1 : 1;
+          tl.fromTo(row, { xPercent: dir * -3 }, { xPercent: dir * 6, duration: 1, ease: 'none' }, 0);
+        });
+
+        const overlay = flood.querySelector('.wall__overlay');
+        if (overlay) {
+          tl.fromTo([...overlay.children], { y: 44, opacity: 0 }, { y: 0, opacity: 1, duration: 0.24, stagger: 0.06, ease: 'power2.out' }, 0.5);
+        }
+        tl.to({}, { duration: 0.16 });
       });
 
       // Wordmark rise in footer
@@ -193,7 +247,7 @@ export function App() {
 
   return (
     <div ref={rootRef}>
-      {/* Top Bar (inspired by image 3: nav + theme toggle + TikTok + Instagram + Join) */}
+      {/* Top Bar */}
       <header className="hdr" data-hdr>
         <div className="wrap hdr__in">
           <a className="logo" href="#top">
@@ -201,10 +255,12 @@ export function App() {
           </a>
           <nav className={`nav ${menuOpen ? 'is-open' : ''}`} id="site-nav" aria-label="Navigasi utama">
             <a href="#katalog" onClick={() => setMenuOpen(false)}>Produk</a>
-            <a href="#showcase" onClick={() => setMenuOpen(false)}>Showcase</a>
             <a href="#pembelian" onClick={() => setMenuOpen(false)}>Cara beli</a>
             <a href="#faq" onClick={() => setMenuOpen(false)}>FAQ</a>
             <div className="nav__mobile-extra">
+              <a className="ibtn ibtn--bordered" href={TIKTOK_URL} target="_blank" rel="noreferrer" aria-label="TikTok DapCode">
+                <TikTokIcon />
+              </a>
               <button
                 type="button"
                 className="btn btn--line btn--sm"
@@ -238,7 +294,14 @@ export function App() {
             >
               {theme === 'dark' ? <Sun size={17} /> : <Moon size={17} />}
             </button>
-            <a className="ibtn hdr__desktop-only" href="#footer" aria-label="TikTok DapCode" title="TikTok">
+            <a
+              className="ibtn hdr__desktop-only"
+              href={TIKTOK_URL}
+              target="_blank"
+              rel="noreferrer"
+              aria-label="TikTok DapCode"
+              title="TikTok @dapwave"
+            >
               <TikTokIcon />
             </a>
             <a className="ibtn hdr__desktop-only" href="#footer" aria-label="Instagram DapCode" title="Instagram">
@@ -274,31 +337,41 @@ export function App() {
       </header>
 
       <main>
-        {/* Hero — Dot-matrix background, Title Case headline, 5-column full-bleed folder collage */}
+        {/* Sticky Hero -> Scroll Zoom-Reveal into Tilted Multi-Product Wall */}
         <section id="hero" className="hero">
-          <div className="wrap" style={{ position: 'relative' }}>
-            <a className="ring" href={RESTOFLOW_DEMO_URL} target="_blank" rel="noreferrer" aria-label="Buka demo live">
-              <svg className="ring__svg" viewBox="0 0 100 100">
-                <path id="hero-ring" d="M11 50a39 39 0 1 1 78 0a39 39 0 1 1-78 0" fill="none" />
-                <text>
-                  <textPath href="#hero-ring" textLength="242" lengthAdjust="spacingAndGlyphs">
-                    Buka demo live produk ·
-                  </textPath>
-                </text>
-              </svg>
-              <Play size={16} fill="currentColor" />
-            </a>
+          <div className="hero__stage">
+            <div className="wrap hero__head">
+              <a className="ring" href={RESTOFLOW_DEMO_URL} target="_blank" rel="noreferrer" aria-label="Buka demo live">
+                <svg className="ring__svg" viewBox="0 0 100 100">
+                  <path id="hero-ring" d="M11 50a39 39 0 1 1 78 0a39 39 0 1 1-78 0" fill="none" />
+                  <text>
+                    <textPath href="#hero-ring" textLength="242" lengthAdjust="spacingAndGlyphs">
+                      Buka demo live produk ·
+                    </textPath>
+                  </text>
+                </svg>
+                <Play size={16} fill="currentColor" />
+              </a>
 
-            <button type="button" className="hero__avatar-pill" onClick={() => setAuthMode('signup')}>
-              <span className="hero__avatar-circle">DC</span>
-              <span>Akun +</span>
-            </button>
+              <a
+                className="avatar-pill"
+                href={TIKTOK_URL}
+                target="_blank"
+                rel="noreferrer"
+                aria-label="Kunjungi profil TikTok @dapwave"
+                title="TikTok @dapwave"
+              >
+                <span className="avatar-pill__img">
+                  <AvatarIcon />
+                </span>
+                <span className="avatar-pill__plus">
+                  <Plus size={15} strokeWidth={2.4} />
+                </span>
+              </a>
 
-            <div className="hero__head">
               <h1 className="hero__title">Source Code Web &amp; Aplikasi Tanpa Ribet</h1>
               <p className="hero__sub">
-                Kumpulan source code website dan aplikasi siap kustomisasi. Coba live demo, checkout
-                lewat Lynk.id, dan kelola semua pembelianmu di dashboard customer.
+                Coba live demo asli, checkout lewat Lynk.id, dan kelola semua pembelianmu di dashboard customer.
               </p>
               <div className="hero__actions">
                 <a className="btn" href="#katalog">
@@ -310,9 +383,9 @@ export function App() {
               </div>
             </div>
 
-            {/* 5-Column Full-Bleed Folder Collage (matching images 2 & 3) */}
-            <div className="collage">
-              <div className="collage__col col-a" data-col-drift="-22">
+            {/* 5-Column Full-Bleed Folder Collage */}
+            <div className="wrap collage">
+              <div className="collage__col col-a">
                 <figure className="look look--tall tab-l">
                   <FullScreenLaundry />
                 </figure>
@@ -321,13 +394,13 @@ export function App() {
                 </figure>
               </div>
 
-              <div className="collage__col" data-col-drift="18">
+              <div className="collage__col">
                 <figure className="look look--tall tab-l">
                   <FullScreenResto />
                 </figure>
               </div>
 
-              <div className="collage__col col-mid" data-col-drift="-14">
+              <div className="collage__col col-mid">
                 <svg className="burst" viewBox="0 0 40 40" aria-hidden="true">
                   <g fill="currentColor">
                     <circle cx="20" cy="5" r="2.2" />
@@ -341,18 +414,18 @@ export function App() {
                     <circle cx="20" cy="20" r="3" />
                   </g>
                 </svg>
-                <figure className="look look--mid">
+                <figure className="look look--mid" data-flood-from>
                   <FullScreenBarber />
                 </figure>
               </div>
 
-              <div className="collage__col" data-col-drift="16">
+              <div className="collage__col">
                 <figure className="look look--tall tab-r">
                   <FullScreenAnalytics />
                 </figure>
               </div>
 
-              <div className="collage__col col-e" data-col-drift="-24">
+              <div className="collage__col col-e">
                 <figure className="look look--tall tab-r">
                   <FullScreenBeauty />
                 </figure>
@@ -361,51 +434,51 @@ export function App() {
                 </figure>
               </div>
             </div>
-          </div>
-        </section>
 
-        {/* Tilted Scrolling Multi-Product Showcase Wall (matching IMAGE 1!) */}
-        <section id="showcase" className="wall" aria-label="Kumpulan produk DapCode">
-          <div className="wall__tilt">
-            <div className="wall__row" data-wall-row>
-              <div className="wall__tile"><FullScreenResto /></div>
-              <div className="wall__tile"><FullScreenBakery /></div>
-              <div className="wall__tile"><FullScreenCode /></div>
-              <div className="wall__tile"><FullScreenStore /></div>
-              <div className="wall__tile"><FullScreenBeauty /></div>
-              <div className="wall__tile"><FullScreenLaundry /></div>
+            {/* Zoom-In Flood Wall of Products (original HTML scroll-zoom mechanic!) */}
+            <div className="flood" data-flood aria-label="Kumpulan produk DapCode">
+              <div className="wall__tilt">
+                <div className="wall__row" data-wall-row>
+                  <div className="wall__tile"><FullScreenResto /></div>
+                  <div className="wall__tile"><FullScreenBakery /></div>
+                  <div className="wall__tile"><FullScreenCode /></div>
+                  <div className="wall__tile"><FullScreenStore /></div>
+                  <div className="wall__tile"><FullScreenBeauty /></div>
+                  <div className="wall__tile"><FullScreenLaundry /></div>
+                </div>
+                <div className="wall__row" data-wall-row>
+                  <div className="wall__tile"><FullScreenBarber /></div>
+                  <div className="wall__tile"><FullScreenAnalytics /></div>
+                  <div className="wall__tile"><FullScreenResto /></div>
+                  <div className="wall__tile"><FullScreenBakery /></div>
+                  <div className="wall__tile"><FullScreenBeauty /></div>
+                  <div className="wall__tile"><FullScreenCode /></div>
+                </div>
+                <div className="wall__row" data-wall-row>
+                  <div className="wall__tile"><FullScreenStore /></div>
+                  <div className="wall__tile"><FullScreenLaundry /></div>
+                  <div className="wall__tile"><FullScreenBarber /></div>
+                  <div className="wall__tile"><FullScreenResto /></div>
+                  <div className="wall__tile"><FullScreenCode /></div>
+                  <div className="wall__tile"><FullScreenAnalytics /></div>
+                </div>
+              </div>
+              <div className="wall__scrim" aria-hidden="true" />
+              <div className="wall__overlay">
+                <h2 className="wall__title">Kumpulan produk dan tampilan siap pakai.</h2>
+                <p className="wall__sub">
+                  RestoFlow sudah dirilis lengkap dengan live demo. Produk berikutnya disiapkan
+                  bertahap dengan desain dan fungsi berbeda untuk tiap industri.
+                </p>
+              </div>
             </div>
-            <div className="wall__row" data-wall-row>
-              <div className="wall__tile"><FullScreenBarber /></div>
-              <div className="wall__tile"><FullScreenAnalytics /></div>
-              <div className="wall__tile"><FullScreenResto /></div>
-              <div className="wall__tile"><FullScreenBakery /></div>
-              <div className="wall__tile"><FullScreenBeauty /></div>
-              <div className="wall__tile"><FullScreenCode /></div>
-            </div>
-            <div className="wall__row" data-wall-row>
-              <div className="wall__tile"><FullScreenStore /></div>
-              <div className="wall__tile"><FullScreenLaundry /></div>
-              <div className="wall__tile"><FullScreenBarber /></div>
-              <div className="wall__tile"><FullScreenResto /></div>
-              <div className="wall__tile"><FullScreenCode /></div>
-              <div className="wall__tile"><FullScreenAnalytics /></div>
-            </div>
-          </div>
-          <div className="wall__scrim" aria-hidden="true" />
-          <div className="wall__overlay">
-            <h2 className="wall__title">Kumpulan produk dan tampilan siap pakai.</h2>
-            <p className="wall__sub">
-              RestoFlow sudah dirilis lengkap dengan live demo. Produk lain — LaundryFlow, BeautyFlow,
-              BarberFlow, StoreFlow, dan BakeryFlow — disiapkan bertahap.
-            </p>
           </div>
         </section>
 
         {/* Sticky Stacked Folder Catalog */}
         <section id="katalog" className="coll">
           <div className="wrap sec-head">
-            <h2 className="h2">Katalog produk DapCode</h2>
+            <h2 className="h2">Katalog produk pilihan</h2>
             <div className="sec-head__side">
               <p className="lead">
                 Buka detail setiap produk untuk melihat fitur, teknologi, dan akses live demo.
@@ -437,14 +510,14 @@ export function App() {
                       <div className="folder__actions">
                         <button
                           type="button"
-                          className={`btn ${isDarkPlate ? 'folder__btn-inv' : 'folder__btn-dark'}`}
+                          className={`btn ${isDarkPlate ? 'btn-plate-light' : 'btn-plate-dark'}`}
                           onClick={() => setSelectedProduct(product)}
                         >
                           Detail {product.name} <ArrowUpRight size={15} className="btn__arr" />
                         </button>
                         {product.demoUrl && (
                           <a
-                            className={`btn ${isDarkPlate ? 'folder__btn-line-inv' : 'btn--line'}`}
+                            className={`btn ${isDarkPlate ? 'btn-plate-light-line' : 'btn-plate-dark-line'}`}
                             href={product.demoUrl}
                             target="_blank"
                             rel="noreferrer"
@@ -572,14 +645,13 @@ export function App() {
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
               <button
                 type="button"
-                className="btn"
-                style={{ background: '#ffffff', color: '#111111' }}
+                className="btn btn-plate-light"
                 onClick={() => setAuthMode('signup')}
               >
                 Join DapCode <ArrowUpRight size={15} className="btn__arr" />
               </button>
               <a
-                className="btn folder__btn-line-inv"
+                className="btn btn-plate-light-line"
                 href={RESTOFLOW_DEMO_URL}
                 target="_blank"
                 rel="noreferrer"
@@ -602,7 +674,7 @@ export function App() {
             <div>
               <h3>Platform</h3>
               <ul>
-                <li><a className="link" href="#showcase">Showcase</a></li>
+                <li><a className="link" href="#hero">Showcase</a></li>
                 <li><a className="link" href="#pembelian">Cara beli</a></li>
                 <li><a className="link" href="#faq">FAQ</a></li>
               </ul>
@@ -610,8 +682,8 @@ export function App() {
             <div>
               <h3>Sosial</h3>
               <ul>
+                <li><a className="link" href={TIKTOK_URL} target="_blank" rel="noreferrer">TikTok</a></li>
                 <li><a className="link" href="#footer">Instagram</a></li>
-                <li><a className="link" href="#footer">TikTok</a></li>
               </ul>
             </div>
           </nav>
