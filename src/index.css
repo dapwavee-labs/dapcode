@@ -618,16 +618,77 @@ html.light .look { box-shadow: 0 12px 28px rgba(0, 0, 0, 0.09); }
   transform: translateX(calc(var(--p, 0) * -100%));
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 9px;
   height: var(--tab-h);
-  padding: 0 1.35em;
+  padding: 0 1.45em;
   border-radius: var(--tr) var(--tr) 0 0;
   background: var(--plate);
   color: var(--on);
   font-size: 14.5px;
   font-weight: 600;
+  letter-spacing: -0.015em;
 }
-.folder__tab-status { font-family: var(--mono); font-size: 10px; color: var(--on-muted); }
+.folder__tab::before,
+.folder__tab::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  width: var(--tr);
+  height: var(--tr);
+  pointer-events: none;
+}
+.folder__tab::before {
+  right: 100%;
+  background: radial-gradient(circle at 0 0, transparent calc(var(--tr) - 0.5px), var(--plate) var(--tr));
+}
+.folder__tab::after {
+  left: 100%;
+  background: radial-gradient(circle at 100% 0, transparent calc(var(--tr) - 0.5px), var(--plate) var(--tr));
+}
+.folder__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  border: 1.5px solid var(--on-muted);
+  background: transparent;
+  flex: none;
+}
+.folder__dot.is-live {
+  background: #22c55e;
+  border-color: #22c55e;
+  box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.22);
+}
+.folder__eyebrow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--on-muted);
+  margin-bottom: 12px;
+}
+.folder__status-text {
+  font-weight: 600;
+  color: var(--on);
+}
+.folder__status-text.is-live {
+  color: #4ade80;
+}
+.tone-2 .folder__status-text.is-live,
+.tone-3 .folder__status-text.is-live {
+  color: #15803d;
+}
+.folder__sep {
+  opacity: 0.4;
+}
+.folder__stack {
+  margin-top: 12px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--on-muted);
+  letter-spacing: -0.005em;
+}
 .folder__body {
   position: relative;
   display: grid;
@@ -727,8 +788,6 @@ html.light .look { box-shadow: 0 12px 28px rgba(0, 0, 0, 0.09); }
   max-width: 17em;
   color: var(--on);
 }
-.folder__tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
-.folder__tags span { font-family: var(--mono); font-size: 10.5px; padding: 4px 10px; border-radius: 99px; border: 1px solid var(--plate-line); color: var(--on-muted); }
 .folder__actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 2px; }
 .btn-plate-light { background: #ffffff; color: #111111; }
 .btn-plate-light:hover { background: #e8e8e4; }

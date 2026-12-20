@@ -585,19 +585,28 @@ export function App() {
                 <article key={product.id} className={`folder ${product.tone}`}>
                   <div className="folder__in">
                     <h3 className="folder__tab">
+                      <span
+                        className={`folder__dot ${product.status === 'released' ? 'is-live' : ''}`}
+                        aria-hidden="true"
+                      />
                       <span>{product.name}</span>
-                      <span className="folder__tab-status">· {product.statusLabel}</span>
                     </h3>
                     <div className="folder__body">
                       <div className="folder__text">
                         <div>
+                          <p className="folder__eyebrow">
+                            <span
+                              className={`folder__status-text ${product.status === 'released' ? 'is-live' : ''}`}
+                            >
+                              {product.status === 'released' ? 'Tersedia' : 'Segera hadir'}
+                            </span>
+                            <span className="folder__sep" aria-hidden="true">/</span>
+                            <span>{product.category}</span>
+                          </p>
                           <p className="folder__lead">{product.tagline}</p>
-                          <div className="folder__tags">
-                            <span>{product.statusLabel}</span>
-                            {product.stack.slice(0, 4).map((s) => (
-                              <span key={s}>{s}</span>
-                            ))}
-                          </div>
+                          <p className="folder__stack">
+                            {product.stack.join(' · ')}
+                          </p>
                         </div>
 
                         <div className="folder__stat">
