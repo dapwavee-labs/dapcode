@@ -35,9 +35,10 @@ html.light {
 }
 
 *, *::before, *::after { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; overflow-x: clip; }
 body {
   margin: 0;
+  overflow-x: clip;
   background: var(--bg);
   color: var(--ink);
   font: 400 16px/1.55 var(--font);
@@ -345,10 +346,13 @@ html.light .look { box-shadow: 0 14px 36px rgba(0, 0, 0, 0.08); }
 
 /* Folder Tab Cut Corners matching images 2 & 3 */
 .tab-l {
-  clip-path: polygon(0 0, 56% 0, 64% 7%, 100% 7%, 100% 100%, 0 100%);
+  clip-path: polygon(0 0, 56% 0, 64% 6%, 100% 6%, 100% 100%, 0 100%);
 }
 .tab-r {
-  clip-path: polygon(0 7%, 36% 7%, 44% 0, 100% 0, 100% 100%, 0 100%);
+  clip-path: polygon(0 6%, 36% 6%, 44% 0, 100% 0, 100% 100%, 0 100%);
+}
+.tab-l .fui:not(.fui--photo), .tab-r .fui:not(.fui--photo) {
+  padding-top: 26px;
 }
 @supports (border-top-right-radius: 18px) {
   .tab-l, .tab-r { border-radius: 18px; }
